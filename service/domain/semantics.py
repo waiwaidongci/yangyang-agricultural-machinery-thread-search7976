@@ -130,8 +130,11 @@ def gauge_envelope(db, data):
     selected = generation(db, data.get('generation'))
     answer = search(view(db, selected, requested['scope']), requested)
     band = [item['gauge_error'] for item in answer['matches']]
+    # A duplicated drawing row must not count as another thread form: count the
+    # distinct (system, hand, starts) identities instead of the matched rows.
+    distinct_forms = {(item['system'], item['hand'], item['starts']) for item in answer['matches']}
     return {'generation': selected, 'range_mm': [str(min(map(Decimal, band))), str(max(map(Decimal, band)))] if band else [],
-            'number_of_forms': len(band), 'outcome': answer['outcome']}
+            'number_of_forms': len(distinct_forms), 'number_of_matches': len(band), 'outcome': answer['outcome']}
 
 
 def gauge_consistency(db, data):

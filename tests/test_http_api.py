@@ -37,6 +37,27 @@ class ApiContracts(unittest.TestCase):
     def test_action_discovery(self):
         self.assertEqual(self.request("GET", "/v1/actions"), (200, {"actions": ["query"]}))
 
+    def test_domain_actions_are_served_over_http(self):
+        from service.domain import workflow
+
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = Application(Path(directory.name) / "domain.sqlite", workflow.configure, workflow.ACTIONS)
+        server = ApiServer(("127.0.0.1", 0), app)
+        self.addCleanup(server.server_close)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        conn = HTTPConnection(*server.server_address, timeout=3)
+        self.addCleanup(conn.close)
+        conn.request("GET", "/v1/actions")
+        response = conn.getresponse()
+        self.assertEqual(response.status, 200)
+        actions = set(json.loads(response.read())["actions"])
+        self.assertIn("plan-repair-kit", actions)
+        self.assertIn("report-kit-reading", actions)
+        self.assertIn("register-gauge-pool", actions)
+
     def test_unknown_action(self):
         code, body = self.request("POST", "/v1/actions/missing", b"{}",
                                   {"Content-Type": "application/json"})

@@ -37,3 +37,11 @@ class ThreadForms(unittest.TestCase):
     def test_out_of_range_starts_fail_at_ingest(self):
         with self.assertRaisesRegex(ValueError, 'starts'):
             drawing('broken', starts=True)
+
+    def test_duplicate_drawing_rows_do_not_inflate_thread_form_count(self):
+        rows = [drawing('one'), drawing('two'), drawing('three', system='whitworth')]
+        query = semantics.query({'scope': 'field', 'diameter': '18', 'pitch': '1.50'})
+        response = semantics.search(rows, query)
+        self.assertEqual(len(response['matches']), 3)
+        distinct = {(item['system'], item['hand'], item['starts']) for item in response['matches']}
+        self.assertEqual(len(distinct), 2)

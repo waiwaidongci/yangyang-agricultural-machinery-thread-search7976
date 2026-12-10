@@ -4,6 +4,30 @@
 
 `stage-thread-drawings` 录入图纸数据，`interpret-thread-specification` 输入 `scope`、`diameter`、`pitch` 和可选的 `lead`、`system`、`hand`、`length_unit`、`pitch_unit`。按统一后的毫米测量筛选候选。`check-thread-lead-residuals` 从当前来源计算每件的导程与螺距乘头数的绝对残差。超过图纸公差时标出图纸位置和疑似混列，并展示同族零件残差中位数。`show-gauge-envelope` 比较符合测值的候选范围。
 
+## 量规牙型计数
+
+`show-gauge-envelope` 的 `number_of_forms` 按不同牙型身份（制式、旋向、头数三元组）计数，
+同一张螺纹图重复收录只产生一行匹配，不会多报一种牙型；匹配行数另以 `number_of_matches` 返回。
+
+## 维修车配箱与通止回读
+
+8 种牙型（`f0`–`f7`）、12 支备选规，每支规对每个牙型留有一条布尔通止记录。
+`register-gauge-pool` 一次性登记 12 支规，重复登记相同内容幂等、内容不同则返回 409。
+`plan-repair-kit` 在所有 C(12,5)=792 个五支组合上枚举，牙型能否在这趟维修中认准取决于
+该牙型在五支规上的五位读数词与其余七个牙型词的汉明距离是否都不小于 3：距离够大时，
+任意一支规抄反（翻转一位）仍只落在该牙型的一位邻域内，可以唯一认准。
+
+配箱在帕累托前沿上决策：不存在另一个组合的可修牙型集合严格包含当前组合。给出 `target`
+（抢收队的指定牙型）时，优先在能保证该牙型的组合里挑可修牙型最多的；该牙型无法保证时
+`target_guaranteed=false`，回退到可修集合最宽的组合，不耽误巡修队多修几种的机会。
+响应同时返回 `pareto_options`（前沿规模）、每牙型的五位词 `form_words` 和 `repairable_forms`。
+箱号一经占用，换一套配箱会返回 `kit_box_conflict`，相同请求重放则幂等。
+
+出车后晚到的图纸用 `report-kit-reading` 按箱号补报五支规的通止（五位布尔）。服务把读数
+与出车时冻结的 `form_words` 比对，回读所有汉明距离不超过 1 的牙型：恰好一种时填入
+`identified`，多于一种则只列 `plausible_forms` 且 `identified=null`，绝不猜报。
+`list-kit-readings` 按序号回放该箱全部晚到记录。4 车并发配箱的 95 分位用时不超过 150 毫秒。
+
 新库运行 `python3 -m service demo`。`fixtures/drill-shop-specifications.json` 含双头钻机轴的行，误将 1.5 毫米填作导程。导入记录本身可读，释义和一致性报告分别提示不一致。更正为 3.0 毫米后相同量规查询恢复，配件员保存修订理由。
 
 ## 边界与退化

@@ -1,5 +1,5 @@
 """Expose publication, integrity checking, and contextual reading-room actions."""
-from . import intake, locator, projection, semantics, verify
+from . import intake, kit, locator, projection, semantics, verify
 
 
 def configure(db):
@@ -7,6 +7,7 @@ def configure(db):
     projection.setup(db)
     verify.setup(db)
     locator.setup(db)
+    kit.setup(db)
 
 
 ACTIONS = {
@@ -17,6 +18,11 @@ ACTIONS = {
     'record-thread-interpretation': locator.keep,
     'show-gauge-envelope': semantics.gauge_envelope,
     'compare-gauge-measurements': semantics.gauge_consistency,
+    'register-gauge-pool': kit.register_pool,
+    'plan-repair-kit': kit.plan_kit,
+    'read-repair-kit': kit.kit_report,
+    'report-kit-reading': kit.read_back,
+    'list-kit-readings': kit.readback_history,
     'source-rejections': intake.rejection_report,
     'read-source-line': intake.line_at,
     'delivery-manifest': intake.manifest,
